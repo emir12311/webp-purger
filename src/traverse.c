@@ -68,9 +68,13 @@ static int	move_to_trash(const char* file_path, const char* dir_path, FILE* log_
 	char	trash_path[PATH_MAX];
 	char	trash_dir_path[PATH_MAX];
 	char*	home_dir;
+	char*	dot_ptr;
+	struct stat	st;
 	char	buf[65536];
 	int		src_fd;
 	int		dst_fd;
+	int		i;
+	int		n;
 	ssize_t	nread;
 	ssize_t	nwritten;
 	size_t	offset;
@@ -90,6 +94,16 @@ static int	move_to_trash(const char* file_path, const char* dir_path, FILE* log_
 		return (1);
 	}
 	snprintf(trash_path, sizeof trash_path, "%s/.webptrashed%s", home_dir, file_path);
+	dot_ptr = strrchr(file_path, '.');
+	for (i = 1; lstat(trash_path, &st) == 0; i++) // name is taken, try name.1.webp, name.2.webp..
+	{
+		n = snprintf(trash_path, sizeof trash_path, "%s/.webptrashed%.*s.%d%s", home_dir, (int)(dot_ptr - file_path), file_path, i, dot_ptr);
+		if (n < 0 || (size_t)n >= sizeof trash_path)
+		{
+			log_message(log_ptr, "", "trash path too long.", file_path, 1, verbose);
+			return (1);
+		}
+	}
 	if (rename(file_path, trash_path))
 	{
 		if (errno == EXDEV)
