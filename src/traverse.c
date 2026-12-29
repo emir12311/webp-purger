@@ -43,8 +43,8 @@ int	mkdir_p(const char* full_path)
 		{
 			if (errno != EEXIST)
 			{
-				if (n < 0 || (size_t)n >= sizeof path_buf)
-					return (1);
+				fprintf(stderr, "Couldnt make directory. Check permissions\n");
+				return (1);
 			}
 		}
 		i++;
@@ -87,13 +87,23 @@ static int	move_to_trash(const char* file_path, const char* dir_path, FILE* log_
 		log_message(log_ptr, "", "get_home_dir failed.", "System", 1, verbose);
 		return (1);
 	}
-	snprintf(trash_dir_path, sizeof trash_dir_path, "%s/.webptrashed%s", home_dir, dir_path);
+	n = snprintf(trash_dir_path, sizeof trash_dir_path, "%s/.webptrashed%s", home_dir, dir_path);
+	if (n < 0 || (size_t)n >= sizeof trash_dir_path)
+	{
+		log_message(log_ptr, "", "trash path too long.", file_path, 1, verbose);
+		return (1);
+	}
 	if (mkdir_p(trash_dir_path))
 	{
 		log_message(log_ptr, "", "mkdir on path failed.", trash_dir_path, 1, verbose);
 		return (1);
 	}
-	snprintf(trash_path, sizeof trash_path, "%s/.webptrashed%s", home_dir, file_path);
+	n = snprintf(trash_path, sizeof trash_path, "%s/.webptrashed%s", home_dir, file_path);
+	if (n < 0 || (size_t)n >= sizeof trash_path)
+	{
+		log_message(log_ptr, "", "trash path too long.", file_path, 1, verbose);
+		return (1);
+	}
 	dot_ptr = strrchr(file_path, '.');
 	for (i = 1; lstat(trash_path, &st) == 0; i++) // name is taken, try name.1.webp, name.2.webp..
 	{
@@ -180,6 +190,7 @@ int walk(const char* path, const Flags* flags, FILE* log_ptr)
 	char			path_buf[4096];
 	char			buf[16];
 	int				status;
+	int				n;
 	
 	dir = opendir(path);
 	if (dir == NULL)
@@ -194,7 +205,12 @@ int walk(const char* path, const Flags* flags, FILE* log_ptr)
 			break ;
 		else if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, ".."))
 			continue ;
-		snprintf(path_buf, sizeof path_buf, "%s/%s", path, entry->d_name);
+		n = snprintf(path_buf, sizeof path_buf, "%s/%s", path, entry->d_name);
+		if (n < 0 || (size_t)n >= sizeof path_buf)
+		{
+			log_message(log_ptr, "", "path too long, skipping.", entry->d_name, 1, flags->verbose);
+			continue ;
+		}
 		if (lstat(path_buf, &st) != 0)
 		{
 			log_message(log_ptr, "", "lstat on file failed", path_buf, 1, flags->verbose);
