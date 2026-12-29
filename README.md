@@ -96,7 +96,7 @@ The tool takes the path you give it and calls `walk()` on it.
 2. The files and directories inside it are read and looped through.
 3. If an entry is another directory, `walk()` is called on it again.
 4. If an entry is a file, `webp-purger` checks whether it is a WebP image.
-5. If it is a WebP image, it is converted to PNG.
+5. If it is a WebP image, it is converted to PNG. If a PNG with the same name already exists, the file is skipped.
 6. If the conversion succeeds, the original WebP file is moved to `.webptrashed` in your home directory.
 
 In short:

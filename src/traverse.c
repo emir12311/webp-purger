@@ -165,6 +165,7 @@ int walk(const char* path, const Flags* flags, FILE* log_ptr)
 	char*			dot_ptr;
 	char			path_buf[4096];
 	char			buf[16];
+	int				status;
 	
 	dir = opendir(path);
 	if (dir == NULL)
@@ -208,7 +209,10 @@ int walk(const char* path, const Flags* flags, FILE* log_ptr)
 				if (strcasecmp(dot_ptr + 1, "webp") != 0)
 					continue ;
 				log_message(log_ptr, "", "Converting..", path_buf, 0, flags->verbose);
-				if (convert(path_buf, log_ptr, flags->verbose))
+				status = convert(path_buf, log_ptr, flags->verbose);
+				if (status == 2)
+					continue ;
+				else if (status != 0)
 				{
 					log_message(log_ptr, "", "Failed to convert file", path_buf, 1, flags->verbose);
 					if (flags->force)

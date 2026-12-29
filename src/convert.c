@@ -90,6 +90,7 @@ static int	raw_to_png(const char* path, buffer* buf, FILE* log_ptr, int verbose)
 	png_image	png;
 	char*		new_path;
 	char*		dot_ptr;
+	struct stat	st;
 
 	memset(&png, 0, sizeof png);
 	png.version = PNG_IMAGE_VERSION;
@@ -106,6 +107,13 @@ static int	raw_to_png(const char* path, buffer* buf, FILE* log_ptr, int verbose)
 	strcpy(new_path, path);
 	dot_ptr = strrchr(new_path, '.');
 	strcpy(dot_ptr, ".png");
+	if (lstat(new_path, &st) == 0)
+	{
+		log_message(log_ptr, "", "PNG already exists, skipping.", new_path, 1, verbose);
+		WebPFree(buf->rgba_ptr);
+		free(new_path);
+		return (2);
+	}
 	if (!png_image_write_to_file(&png, new_path, 0, buf->rgba_ptr, buf->width * 4, NULL))
 	{
 		log_message(log_ptr, "png_image_write_to_file returned 0", "png write failed", path, 1, verbose);
@@ -121,16 +129,17 @@ static int	raw_to_png(const char* path, buffer* buf, FILE* log_ptr, int verbose)
 int	convert(char *path, FILE* log_ptr, int verbose)
 {
 	buffer	buf;
+	int		status;
 
 	memset(&buf, 0, sizeof buf);
 	if (get_raw_bytes(path, &buf, log_ptr, verbose)
 		|| check_webp_header(&buf, log_ptr, path, verbose)
-		|| decode_webp(&buf, log_ptr, path, verbose)
-		|| raw_to_png(path, &buf, log_ptr, verbose))
+		|| decode_webp(&buf, log_ptr, path, verbose))
 	{
 		free(buf.data);
 		return (1);
 	}
+	status = raw_to_png(path, &buf, log_ptr, verbose);
 	free(buf.data);
-	return (0);
+	return (status);
 }
